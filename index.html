@@ -791,6 +791,11 @@ body.fsopen{overflow:hidden}
 .pbtns button{border:1px solid #d6cbb0;background:#fff;border-radius:16px;padding:5px 11px;cursor:pointer;font:600 13px -apple-system,Helvetica,Arial,sans-serif;color:#555}
 .pbtns button:hover{border-color:var(--red);color:var(--red)}
 .planhint{font:14px -apple-system,Helvetica,Arial,sans-serif;color:#555;margin:0 0 6px}
+
+.planbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.planbar .big{border:0;border-radius:24px;padding:11px 18px;font:700 15px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer;color:#fff;background:#1e6b45;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.planbar a.big{background:#b3122b;text-decoration:none;display:inline-block}
+#plantotal{font:600 14px -apple-system,Helvetica,Arial,sans-serif;color:#1e6b45}
 </style>
 </head>
 <body>
@@ -813,6 +818,7 @@ body.fsopen{overflow:hidden}
  </div>
  <div class="card"><div class="sec">
   <h2>The Plan</h2>
+  <div class="planbar"><button type="button" class="big" id="planmake">🛷 Show the drive on the map</button><a class="big" id="plangm" target="_blank" rel="noopener">🚐 Driving directions (Google Maps)</a><span id="plantotal"></span></div>
   <div class="planhint">Add any place with its "+ Add to my route" button and it joins the plan. Times update on their own.</div>
   <div id="plan"></div>
  </div></div>
@@ -965,7 +971,7 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
    if(legs&&legs[i]!=null){t+=drive(legs[i]);const a=t;t+=DW(k);time=fm(a)+' – '+fm(t);html+=`<div class="drive">🚐 ${drive(legs[i])} min drive</div>`;}
    html+=`<div class="stop"><div><div class="badge">${i+1}</div></div><div><div class="time">${time||'Times update when the road map loads'}</div><div class="title">${esc(p.title)}<span class="tag">${esc(p.tag||'')}</span></div><div class="where">${p.addr||esc(p.sub||'')}</div>${p.blurb?`<div class="blurb">${esc(p.blurb)}</div>`:''}${p.hours||p.link?`<div class="meta">${p.hours?'🕰 '+esc(p.hours):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener">More info</a>`:''}${p.ig?` · <a href="${esc(p.ig)}" target="_blank" rel="noopener">Instagram</a>`:''}</div>`:''}${p.photo?`<div class="ph"><img src="${p.photo}" onclick="zoomImg(this.src)" style="cursor:zoom-in"></div>`:''}${p.gallery&&p.gallery.length?`<div class="gal">${p.gallery.map(g=>`<img src="${g}" onclick="zoomImg(this.src)">`).join('')}</div>`:''}<div class="pbtns"><button type="button" data-up="${i}">↑ Earlier</button><button type="button" data-dn="${i}">↓ Later</button><button type="button" data-rm="${i}">✕ Remove</button></div></div></div>`;});
   if(!picks.length)html+='<div class="t2" style="padding:12px 0">No stops yet. Tap "+ Add to my route" on any pin or card and it shows up here.</div>';
-  $('plan').innerHTML=html;}
+  $('plan').innerHTML=html;const gm=$('plangm');if(gm){gm.href=$('mygmaps').href||'#';gm.style.display=picks.length?'':'none';}const pt=$('plantotal');if(pt)pt.textContent=legs?'Total driving about '+drive(legs.reduce((a,b)=>a+b,0))+' min':'';}
  let lt=0;async function getLegs(){if(!picks.length)return;const my=++lt;
   try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+coords()+'?overview=false');const j=await r.json();if(my!==lt)return;legs=j.routes[0].legs.map(l=>l.duration);render();}catch(e){}}
  function render(){
@@ -992,11 +998,11 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
    line=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);legs=j.routes[0].legs.map(l=>l.duration);
    msg('Total driving about '+drive(j.routes[0].duration)+' min');}
   catch(e){line=P.map(p=>[p.lat,p.lon]);legs=null;msg('Could not reach the road map, so this shows straight lines.');}
-  window.__setRoute&&__setRoute(0,false);
+  window.__setRoute&&ROUTES.forEach((r,i)=>__setRoute(i,false));
   L.polyline(line,{color:'#fff',weight:10,opacity:.9}).addTo(lay);L.polyline(line,{color:'#1e6b45',weight:6}).addTo(lay);
   P.forEach((p,i)=>L.marker([p.lat,p.lon],{zIndexOffset:3000,icon:L.divIcon({className:'',html:`<div class="mypin">${i?i:'🛷'}</div>`,iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup(`<b>${i?i+'. ':''}${esc(p.name)}</b><br>${esc(p.sub||'')}`).addTo(lay));
   map.fitBounds(L.latLngBounds(line).pad(.1));render();$('mapwrap').scrollIntoView({behavior:'smooth',block:'start'});}
- $('mkroute').onclick=make;
+ $('mkroute').onclick=make;window.__makeRoute=make;
  $('mybest').onclick=async()=>{if(picks.length<2){msg('Add at least 2 stops to sort them.');return}msg('Working out the shortest order...');
   try{const r=await fetch('https://router.project-osrm.org/trip/v1/driving/'+coords()+'?source=first&destination=any&roundtrip=false');const j=await r.json();
    const ord=j.waypoints.slice(1).map((w,i)=>[w.waypoint_index,picks[i]]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);picks=ord;save();make();}
@@ -1006,7 +1012,7 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
  mk.forEach((m,i)=>{if(i){const c=m.getPopup().getContent();m.setPopupContent(c+`<button type="button" class="addbtn" data-k="p${i}">+ Add to my route</button>`);}});
  map.on('popupopen',refresh);
  const _rb=renderB;renderB=function(){_rb();document.querySelectorAll('#browse .bc').forEach(c=>{c.querySelector('.bcx').insertAdjacentHTML('beforeend',`<button type="button" class="addbtn" data-k="o${c.dataset.ix}">+ Add to my route</button>`)});refresh();};
- renderB();render();getLegs();$('plan').onclick=$('mylist').onclick;$('myreset').onclick=()=>{picks=['p1','p2','p3'];changed();window.__setRoute&&__setRoute(0,true);};
+ renderB();render();getLegs();$('planmake').onclick=make;$('plan').onclick=$('mylist').onclick;$('myreset').onclick=()=>{picks=['p1','p2','p3'];changed();window.__setRoute&&__setRoute(0,true);};
  if(hm&&picks.length)setTimeout(make,400);
 })();
 window.zoomImg=src=>{document.getElementById('zoomimg').src=src;document.getElementById('zoom').style.display='block';};
