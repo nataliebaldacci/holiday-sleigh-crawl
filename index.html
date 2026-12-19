@@ -766,7 +766,7 @@ body.fsopen{overflow:hidden}
 #zoom img{max-width:100%}
 @media (max-width:700px){h1{font-size:34px}.grid2{grid-template-columns:1fr}#map{height:72vh;min-height:440px}}
 
-.legend{padding:12px 14px 8px;background:#fbf6ea;border-bottom:3px solid var(--gold)}
+.legend{padding:12px 14px 8px;background:#fbf6ea;border-top:3px solid var(--gold)}
 .fhint{font:13px -apple-system,Helvetica,Arial,sans-serif;color:#666;margin-bottom:6px}
 .frow{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
 .frow>span:not(.flab){display:contents}
@@ -824,11 +824,11 @@ body.fsopen{overflow:hidden}
 </header>
 <main>
  <div class="card">
+  <div id="mapwrap"><div id="map"></div><div id="mapsnow"></div><button id="fsbtn" type="button">⛶ Full screen</button><button id="keybtn" type="button">☰ Show key & routes</button></div>
   <div class="legend"><div class="fhint">Tap a button to show or hide it on the map. Tap any pin for photos and links.</div><div class="frow"><span class="flab">Places</span><span id="opttog"></span><button class="mini" type="button" id="allon">Show all</button><button class="mini" type="button" id="alloff">Hide all</button></div><div class="frow"><span class="flab">Routes</span><span id="rtog"></span><button class="mini" type="button" id="justplan" style="display:none"></button></div>
 <div class="myrow"><span class="flab">My route</span><div id="mycount" class="mcount"></div><button type="button" class="chip" style="--c:#1e6b45" id="mkroute">🛷 Make route</button><button class="mini" type="button" id="myplan">Add our plan's stops</button><button class="mini" type="button" id="myclear">Clear</button><button class="mini" type="button" id="myreset">Reset to our plan</button></div>
 <ol id="mylist"></ol>
 <div id="myacts"><button class="mini" type="button" id="mybest">Best order</button><a class="mini" id="mygmaps" target="_blank" rel="noopener">Open in Google Maps</a><button class="mini" type="button" id="myshare">Copy share link</button><button class="mini" type="button" id="myhide">Hide my route</button><span id="mymsg"></span></div></div>
-  <div id="mapwrap"><div id="map"></div><div id="mapsnow"></div><button id="fsbtn" type="button">⛶ Full screen</button><button id="keybtn" type="button">☰ Show key & routes</button></div>
   
  </div>
  <div class="card"><div class="sec">
@@ -923,7 +923,7 @@ window.showRoute=ri=>{const r=ROUTES[ri];document.querySelectorAll('.rt').forEac
 
 (function(){const w=document.getElementById('mapwrap'),btn=document.getElementById('fsbtn'),leg=document.querySelector('.legend'),home=leg.parentNode;
  btn.onclick=()=>{const on=!w.classList.contains('fs');w.classList.toggle('fs',on);document.body.classList.toggle('fsopen',on);
-  if(on){w.appendChild(leg);w.classList.remove('keyopen');document.getElementById('keybtn').textContent='☰ Show key & routes';btn.textContent='✕ Exit full screen';}else{home.insertBefore(leg,w);btn.textContent='⛶ Full screen';w.scrollIntoView();}
+  if(on){w.appendChild(leg);w.classList.remove('keyopen');document.getElementById('keybtn').textContent='☰ Show key & routes';btn.textContent='✕ Exit full screen';}else{w.after(leg);btn.textContent='⛶ Full screen';w.scrollIntoView();}
   setTimeout(()=>map.invalidateSize(),60);};
  document.getElementById('keybtn').onclick=()=>{const o=w.classList.toggle('keyopen');document.getElementById('keybtn').textContent=o?'✕ Hide key':'☰ Show key & routes';};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&w.classList.contains('fs'))btn.onclick();});})();
