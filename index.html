@@ -810,6 +810,33 @@ body.fsopen{overflow:hidden}
 .planbar a.big{background:#b3122b;text-decoration:none;display:inline-block}
 #plantotal{font:600 14px -apple-system,Helvetica,Arial,sans-serif;color:#1e6b45}
 .frow:has(#rtog){display:none}
+
+.stop{grid-template-columns:58px minmax(0,1fr)}
+.stop>div{min-width:0}
+.ph img,.gal img{max-width:100%}
+@media (max-width:600px){
+ main{padding:14px 8px 40px}
+ header{padding-left:12px;padding-right:12px}
+ h1{font-size:32px}
+ .sec{padding:16px 12px}
+ h2{font-size:23px}
+ #map{height:62vh!important;min-height:380px}
+ .stop{grid-template-columns:42px minmax(0,1fr);gap:10px;padding:12px 0}
+ .badge{width:40px;height:40px;font-size:16px;border-width:2px}
+ .drive{margin-left:52px}
+ .title{font-size:18px}
+ .ph{max-width:100%}
+ .ph img{max-height:240px;object-fit:cover}
+ .gal img{height:130px}
+ .planbar .big{width:100%;text-align:center;box-sizing:border-box}
+ #browse{grid-template-columns:1fr!important;gap:10px}
+ .bc img,.bc .noimg{width:92px!important;height:92px!important;flex:0 0 92px!important}
+ .bc{padding:7px}
+ .pbtns button{padding:7px 12px;font-size:14px}
+ #mylist .nm small{display:block}
+ .fhint{font-size:12px}
+ #fsbtn{padding:7px 11px;font-size:13px}
+}
 </style>
 </head>
 <body>
