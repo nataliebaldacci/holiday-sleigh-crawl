@@ -786,6 +786,11 @@ body.fsopen{overflow:hidden}
 .bc .addbtn{width:auto;display:inline-block;padding:5px 12px;font-size:13px;margin-top:6px}
 .mypin{width:28px;height:28px;border-radius:50%;background:#1e6b45;color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font:700 13px -apple-system,Helvetica,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #mapwrap.fs #mylist{max-height:110px}
+
+.pbtns{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.pbtns button{border:1px solid #d6cbb0;background:#fff;border-radius:16px;padding:5px 11px;cursor:pointer;font:600 13px -apple-system,Helvetica,Arial,sans-serif;color:#555}
+.pbtns button:hover{border-color:var(--red);color:var(--red)}
+.planhint{font:14px -apple-system,Helvetica,Arial,sans-serif;color:#555;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -800,7 +805,7 @@ body.fsopen{overflow:hidden}
 <main>
  <div class="card">
   <div class="legend"><div class="fhint">Tap a button to show or hide it on the map. Tap any pin for photos and links.</div><div class="frow"><span class="flab">Places</span><span id="opttog"></span><button class="mini" type="button" id="allon">Show all</button><button class="mini" type="button" id="alloff">Hide all</button></div><div class="frow"><span class="flab">Routes</span><span id="rtog"></span><button class="mini" type="button" id="justplan" style="display:none"></button></div>
-<div class="myrow"><span class="flab">My route</span><div id="mycount" class="mcount"></div><button type="button" class="chip" style="--c:#1e6b45" id="mkroute">🛷 Make route</button><button class="mini" type="button" id="myplan">Add our plan's stops</button><button class="mini" type="button" id="myclear">Clear</button></div>
+<div class="myrow"><span class="flab">My route</span><div id="mycount" class="mcount"></div><button type="button" class="chip" style="--c:#1e6b45" id="mkroute">🛷 Make route</button><button class="mini" type="button" id="myplan">Add our plan's stops</button><button class="mini" type="button" id="myclear">Clear</button><button class="mini" type="button" id="myreset">Reset to our plan</button></div>
 <ol id="mylist"></ol>
 <div id="myacts"><button class="mini" type="button" id="mybest">Best order</button><a class="mini" id="mygmaps" target="_blank" rel="noopener">Open in Google Maps</a><button class="mini" type="button" id="myshare">Copy share link</button><button class="mini" type="button" id="myhide">Hide my route</button><span id="mymsg"></span></div></div>
   <div id="mapwrap"><div id="map"></div><div id="mapsnow"></div><button id="fsbtn" type="button">⛶ Full screen</button><button id="keybtn" type="button">☰ Show key & routes</button></div>
@@ -808,6 +813,7 @@ body.fsopen{overflow:hidden}
  </div>
  <div class="card"><div class="sec">
   <h2>The Plan</h2>
+  <div class="planhint">Add any place with its "+ Add to my route" button and it joins the plan. Times update on their own.</div>
   <div id="plan"></div>
  </div></div>
  <div class="card"><div class="sec">
@@ -940,20 +946,34 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
  let picks=[];try{picks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
  const hm=location.hash.match(/r=([^&]+)/);if(hm)picks=decodeURIComponent(hm[1]).split(',');
  const res=k=>{if(!k)return null;if(k[0]==='p'){const s=INV.stops[+k.slice(1)];return s&&{name:s.title,sub:s.sub,lat:s.lat,lon:s.lon}}const o=OPT[+k.slice(1)];return o&&{name:o.n,sub:o.c,lat:o.lat,lon:o.lon}};
+ if(!hm&&localStorage.getItem(KEY)===null)picks=['p1','p2','p3'];
  picks=picks.filter(k=>res(k));
  let legs=null;const lay=L.layerGroup().addTo(map);
  const $=id=>document.getElementById(id);
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}};
  const msg=t=>{$('mymsg').textContent=t||''};
  const drive=s=>Math.ceil(s/60*1.25/5)*5;
+
+ const DW=k=>k[0]==='p'?({1:60,2:90,3:120}[k.slice(1)]||45):45;
+ const fm=m=>{let h=Math.floor(m/60)%24,mm=m%60;const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
+ const info=k=>{if(k[0]==='p'){const s=INV.stops[+k.slice(1)];return {title:s.title,sub:s.sub,hours:s.hours,photo:s.photo,gallery:s.gallery,blurb:s.blurb,link:s.link,tag:s.tag}}const o=OPT[+k.slice(1)];return {title:o.n,sub:o.c,hours:o.h,photo:o.img,gallery:o.gal,blurb:o.d,link:(o.L[0]||[])[1],tag:o.g}};
+ function renderPlan(){let t=13*60+30;
+  let html=`<div class="stop"><div><div class="badge start">🛷</div></div><div><div class="time">Leaves 1:30 PM</div><div class="title">Sleigh departs<span class="tag">start</span></div><div class="where">${esc(START.sub)}</div></div></div>`;
+  picks.forEach((k,i)=>{const p=info(k);let time='';
+   if(legs&&legs[i]!=null){t+=drive(legs[i]);const a=t;t+=DW(k);time=fm(a)+' – '+fm(t);html+=`<div class="drive">🚐 ${drive(legs[i])} min drive</div>`;}
+   html+=`<div class="stop"><div><div class="badge">${i+1}</div></div><div><div class="time">${time||'Times update when the road map loads'}</div><div class="title">${esc(p.title)}<span class="tag">${esc(p.tag||'')}</span></div><div class="where">${esc(p.sub||'')}</div>${p.blurb?`<div class="blurb">${esc(p.blurb)}</div>`:''}${p.hours||p.link?`<div class="meta">${p.hours?'🕰 '+esc(p.hours):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener">More info</a>`:''}</div>`:''}${p.photo?`<div class="ph"><img src="${p.photo}" onclick="zoomImg(this.src)" style="cursor:zoom-in"></div>`:''}${p.gallery&&p.gallery.length?`<div class="gal">${p.gallery.map(g=>`<img src="${g}" onclick="zoomImg(this.src)">`).join('')}</div>`:''}<div class="pbtns"><button type="button" data-up="${i}">↑ Earlier</button><button type="button" data-dn="${i}">↓ Later</button><button type="button" data-rm="${i}">✕ Remove</button></div></div></div>`;});
+  if(!picks.length)html+='<div class="t2" style="padding:12px 0">No stops yet. Tap "+ Add to my route" on any pin or card and it shows up here.</div>';
+  $('plan').innerHTML=html;}
+ let lt=0;async function getLegs(){if(!picks.length)return;const my=++lt;
+  try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+coords()+'?overview=false');const j=await r.json();if(my!==lt)return;legs=j.routes[0].legs.map(l=>l.duration);render();}catch(e){}}
  function render(){
   $('mycount').textContent=picks.length?picks.length+' stop'+(picks.length>1?'s':'')+' picked':'Tap "+ Add to my route" on any pin or card';
   $('mylist').innerHTML=picks.map((k,i)=>{const p=res(k);return `<li><span class="num">${i+1}</span><span class="nm"><b>${esc(p.name)}</b> <small>${esc(p.sub||'')}</small></span>${legs&&legs[i]!=null?`<span class="drv">🚐 ${drive(legs[i])} min</span>`:''}<button data-up="${i}" title="Move up">↑</button><button data-dn="${i}" title="Move down">↓</button><button data-rm="${i}" title="Remove">✕</button></li>`}).join('');
   $('myacts').classList.toggle('on',picks.length>0);
   if(picks.length){const P=picks.map(res);const f=x=>x.lat+','+x.lon;$('mygmaps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+f(START)+'&destination='+f(P[P.length-1])+(P.length>1?'&waypoints='+P.slice(0,-1).slice(0,9).map(f).join('%7C'):'');}
-  refresh();}
+  renderPlan();refresh();}
  function refresh(){document.querySelectorAll('.addbtn').forEach(b=>{const on=picks.includes(b.dataset.k);b.classList.toggle('on',on);b.textContent=on?'✓ On my route (tap to remove)':'+ Add to my route';});}
- function changed(){legs=null;lay.clearLayers();save();render();}
+ function changed(){legs=null;lay.clearLayers();save();render();getLegs();}
  window.__toggleStop=k=>{const i=picks.indexOf(k);i<0?picks.push(k):picks.splice(i,1);changed();msg(i<0?'Added. Tap Make route when ready.':'Removed.');};
  document.addEventListener('click',e=>{const b=e.target.closest('.addbtn');if(b){e.preventDefault();e.stopPropagation();__toggleStop(b.dataset.k);}},true);
  $('mylist').onclick=e=>{const t=e.target;let i;
@@ -984,7 +1004,7 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
  mk.forEach((m,i)=>{if(i){const c=m.getPopup().getContent();m.setPopupContent(c+`<button type="button" class="addbtn" data-k="p${i}">+ Add to my route</button>`);}});
  map.on('popupopen',refresh);
  const _rb=renderB;renderB=function(){_rb();document.querySelectorAll('#browse .bc').forEach(c=>{c.querySelector('.bcx').insertAdjacentHTML('beforeend',`<button type="button" class="addbtn" data-k="o${c.dataset.ix}">+ Add to my route</button>`)});refresh();};
- renderB();render();
+ renderB();render();getLegs();$('plan').onclick=$('mylist').onclick;$('myreset').onclick=()=>{picks=['p1','p2','p3'];changed();window.__setRoute&&__setRoute(0,true);};
  if(hm&&picks.length)setTimeout(make,400);
 })();
 window.zoomImg=src=>{document.getElementById('zoomimg').src=src;document.getElementById('zoom').style.display='block';};
