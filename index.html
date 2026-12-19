@@ -990,7 +990,7 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
   else if(t.dataset.rm!=null){picks.splice(+t.dataset.rm,1);changed();}};
  $('myclear').onclick=()=>{picks=[];changed();msg('');};
  $('myplan').onclick=()=>{INV.stops.forEach((s,i)=>{if(i&&!picks.includes('p'+i))picks.push('p'+i)});changed();};
- $('myhide').onclick=()=>{lay.clearLayers();legs=null;render();window.__setRoute&&__setRoute(0,true);};
+ $('myhide').onclick=()=>{lay.clearLayers();render();window.__setRoute&&__setRoute(0,true);if(window.__setType)Object.keys(OG).forEach(g=>__setType(g,true));mk.forEach(m=>map.addLayer(m));};
  const coords=()=>[START,...picks.map(res)].map(p=>p.lon+','+p.lat).join(';');
  async function make(){if(!picks.length){msg('Pick at least one stop first.');return}
   msg('Finding the roads...');lay.clearLayers();const P=[START,...picks.map(res)];let line=null;
@@ -999,6 +999,7 @@ document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.data
    msg('Total driving about '+drive(j.routes[0].duration)+' min');}
   catch(e){line=P.map(p=>[p.lat,p.lon]);legs=null;msg('Could not reach the road map, so this shows straight lines.');}
   window.__setRoute&&ROUTES.forEach((r,i)=>__setRoute(i,false));
+  if(window.__setType)Object.keys(OG).forEach(g=>__setType(g,false));mk.forEach(m=>map.removeLayer(m));
   L.polyline(line,{color:'#fff',weight:10,opacity:.9}).addTo(lay);L.polyline(line,{color:'#1e6b45',weight:6}).addTo(lay);
   P.forEach((p,i)=>L.marker([p.lat,p.lon],{zIndexOffset:3000,icon:L.divIcon({className:'',html:`<div class="mypin">${i?i:'🛷'}</div>`,iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup(`<b>${i?i+'. ':''}${esc(p.name)}</b><br>${esc(p.sub||'')}`).addTo(lay));
   map.fitBounds(L.latLngBounds(line).pad(.1));render();$('mapwrap').scrollIntoView({behavior:'smooth',block:'start'});}
