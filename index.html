@@ -770,6 +770,22 @@ body.fsopen{overflow:hidden}
 #mapwrap.fs .legend,#mapwrap.fs:not(.keyopen) .legend{display:block!important;position:absolute;left:8px;right:8px;top:auto;bottom:12px;max-width:none;max-height:none;z-index:1200;background:rgba(251,246,234,.97);border-radius:14px;padding:8px 10px;border:2px solid var(--gold)}
 #mapwrap.fs .fhint{display:none}
 @media (max-width:700px){.legend{padding:10px 10px 6px}.frow{gap:6px}.flab{width:100%;flex:0 0 100%;margin-bottom:-2px}.chip{font-size:13px;min-height:36px;padding:4px 11px 4px 5px}.chip .ic{width:24px;height:24px;font-size:13px}#mapwrap.fs .frow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#mapwrap.fs .flab{width:auto;flex:0 0 auto}}
+
+.myrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding-top:8px;border-top:1px dashed #d9cfb8}
+.mcount{font:600 14px -apple-system,Helvetica,Arial,sans-serif;color:#555}
+#mylist{margin:4px 0 0;padding:0;list-style:none;font:14px -apple-system,Helvetica,Arial,sans-serif;max-height:220px;overflow:auto}
+#mylist li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eee3c8}
+#mylist .num{width:24px;height:24px;border-radius:50%;background:#1e6b45;color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;font-size:12px}
+#mylist .nm{flex:1;min-width:0}#mylist .nm small{color:#777}
+#mylist .drv{color:#8a7a55;font-size:12px;white-space:nowrap}
+#mylist button{border:1px solid #d6cbb0;background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;flex:0 0 30px}
+#myacts{display:none;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:4px}
+#myacts.on{display:flex}#mymsg{font:13px -apple-system,Helvetica,Arial,sans-serif;color:#1e6b45}
+.addbtn{display:block;width:100%;margin-top:8px;padding:9px;border-radius:20px;border:2px solid #1e6b45;background:#1e6b45;color:#fff;font:700 14px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer}
+.addbtn.on{background:#fff;color:#1e6b45}
+.bc .addbtn{width:auto;display:inline-block;padding:5px 12px;font-size:13px;margin-top:6px}
+.mypin{width:28px;height:28px;border-radius:50%;background:#1e6b45;color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font:700 13px -apple-system,Helvetica,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#mapwrap.fs #mylist{max-height:110px}
 </style>
 </head>
 <body>
@@ -783,7 +799,10 @@ body.fsopen{overflow:hidden}
 </header>
 <main>
  <div class="card">
-  <div class="legend"><div class="fhint">Tap a button to show or hide it on the map. Tap any pin for photos and links.</div><div class="frow"><span class="flab">Places</span><span id="opttog"></span><button class="mini" type="button" id="allon">Show all</button><button class="mini" type="button" id="alloff">Hide all</button></div><div class="frow"><span class="flab">Routes</span><span id="rtog"></span><button class="mini" type="button" id="justplan" style="display:none"></button></div></div>
+  <div class="legend"><div class="fhint">Tap a button to show or hide it on the map. Tap any pin for photos and links.</div><div class="frow"><span class="flab">Places</span><span id="opttog"></span><button class="mini" type="button" id="allon">Show all</button><button class="mini" type="button" id="alloff">Hide all</button></div><div class="frow"><span class="flab">Routes</span><span id="rtog"></span><button class="mini" type="button" id="justplan" style="display:none"></button></div>
+<div class="myrow"><span class="flab">My route</span><div id="mycount" class="mcount"></div><button type="button" class="chip" style="--c:#1e6b45" id="mkroute">🛷 Make route</button><button class="mini" type="button" id="myplan">Add our plan's stops</button><button class="mini" type="button" id="myclear">Clear</button></div>
+<ol id="mylist"></ol>
+<div id="myacts"><button class="mini" type="button" id="mybest">Best order</button><a class="mini" id="mygmaps" target="_blank" rel="noopener">Open in Google Maps</a><button class="mini" type="button" id="myshare">Copy share link</button><button class="mini" type="button" id="myhide">Hide my route</button><span id="mymsg"></span></div></div>
   <div id="mapwrap"><div id="map"></div><div id="mapsnow"></div><button id="fsbtn" type="button">⛶ Full screen</button><button id="keybtn" type="button">☰ Show key & routes</button></div>
   
  </div>
@@ -891,7 +910,7 @@ window.showRoute=ri=>{const r=ROUTES[ri];document.querySelectorAll('.rt').forEac
  document.getElementById('alloff').onclick=()=>Object.keys(OG).forEach(g=>setType(g,false));
  window.showRoute=ri=>{ROUTES.forEach((r,i)=>setRoute(i,i===ri));const r=ROUTES[ri];map.fitBounds(L.latLngBounds(r.items.map(it=>[it.lat,it.lon])).pad(.15));document.getElementById('mapwrap').scrollIntoView({behavior:'smooth'});};
  document.getElementById('justplan').onclick=()=>{Object.keys(OG).forEach(g=>setType(g,false));showRoute(0);};
- window.__setType=setType;
+ window.__setType=setType;window.__setRoute=setRoute;
  ROUTES.forEach((r,i)=>setRoute(i,true));Object.keys(OG).forEach(g=>setType(g,true));
 })();
 map.fitBounds(L.latLngBounds(INV.stops.map(s=>[s.lat,s.lon])).pad(.12));
@@ -911,6 +930,60 @@ document.getElementById('plan').innerHTML=INV.stops.map(s=>`
   </div>
  </div>`).join('');
 document.querySelectorAll('.badge').forEach(b=>b.onclick=()=>{const m=mk[+b.dataset.n];map.setView(m.getLatLng(),15);m.openPopup();document.getElementById('map').scrollIntoView({behavior:'smooth'});});
+
+// ---- build your own route ----
+(function(){
+ const KEY='sleighCrawlRoute';const START=INV.stops[0];
+ let picks=[];try{picks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+ const hm=location.hash.match(/r=([^&]+)/);if(hm)picks=decodeURIComponent(hm[1]).split(',');
+ const res=k=>{if(!k)return null;if(k[0]==='p'){const s=INV.stops[+k.slice(1)];return s&&{name:s.title,sub:s.sub,lat:s.lat,lon:s.lon}}const o=OPT[+k.slice(1)];return o&&{name:o.n,sub:o.c,lat:o.lat,lon:o.lon}};
+ picks=picks.filter(k=>res(k));
+ let legs=null;const lay=L.layerGroup().addTo(map);
+ const $=id=>document.getElementById(id);
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}};
+ const msg=t=>{$('mymsg').textContent=t||''};
+ const drive=s=>Math.ceil(s/60*1.25/5)*5;
+ function render(){
+  $('mycount').textContent=picks.length?picks.length+' stop'+(picks.length>1?'s':'')+' picked':'Tap "+ Add to my route" on any pin or card';
+  $('mylist').innerHTML=picks.map((k,i)=>{const p=res(k);return `<li><span class="num">${i+1}</span><span class="nm"><b>${esc(p.name)}</b> <small>${esc(p.sub||'')}</small></span>${legs&&legs[i]!=null?`<span class="drv">🚐 ${drive(legs[i])} min</span>`:''}<button data-up="${i}" title="Move up">↑</button><button data-dn="${i}" title="Move down">↓</button><button data-rm="${i}" title="Remove">✕</button></li>`}).join('');
+  $('myacts').classList.toggle('on',picks.length>0);
+  if(picks.length){const P=picks.map(res);const f=x=>x.lat+','+x.lon;$('mygmaps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+f(START)+'&destination='+f(P[P.length-1])+(P.length>1?'&waypoints='+P.slice(0,-1).slice(0,9).map(f).join('%7C'):'');}
+  refresh();}
+ function refresh(){document.querySelectorAll('.addbtn').forEach(b=>{const on=picks.includes(b.dataset.k);b.classList.toggle('on',on);b.textContent=on?'✓ On my route (tap to remove)':'+ Add to my route';});}
+ function changed(){legs=null;lay.clearLayers();save();render();}
+ window.__toggleStop=k=>{const i=picks.indexOf(k);i<0?picks.push(k):picks.splice(i,1);changed();msg(i<0?'Added. Tap Make route when ready.':'Removed.');};
+ document.addEventListener('click',e=>{const b=e.target.closest('.addbtn');if(b){e.preventDefault();e.stopPropagation();__toggleStop(b.dataset.k);}},true);
+ $('mylist').onclick=e=>{const t=e.target;let i;
+  if(t.dataset.up!=null){i=+t.dataset.up;if(i>0){[picks[i-1],picks[i]]=[picks[i],picks[i-1]];changed();}}
+  else if(t.dataset.dn!=null){i=+t.dataset.dn;if(i<picks.length-1){[picks[i+1],picks[i]]=[picks[i],picks[i+1]];changed();}}
+  else if(t.dataset.rm!=null){picks.splice(+t.dataset.rm,1);changed();}};
+ $('myclear').onclick=()=>{picks=[];changed();msg('');};
+ $('myplan').onclick=()=>{INV.stops.forEach((s,i)=>{if(i&&!picks.includes('p'+i))picks.push('p'+i)});changed();};
+ $('myhide').onclick=()=>{lay.clearLayers();legs=null;render();window.__setRoute&&__setRoute(0,true);};
+ const coords=()=>[START,...picks.map(res)].map(p=>p.lon+','+p.lat).join(';');
+ async function make(){if(!picks.length){msg('Pick at least one stop first.');return}
+  msg('Finding the roads...');lay.clearLayers();const P=[START,...picks.map(res)];let line=null;
+  try{const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+coords()+'?overview=full&geometries=geojson');const j=await r.json();
+   line=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);legs=j.routes[0].legs.map(l=>l.duration);
+   msg('Total driving about '+drive(j.routes[0].duration)+' min');}
+  catch(e){line=P.map(p=>[p.lat,p.lon]);legs=null;msg('Could not reach the road map, so this shows straight lines.');}
+  window.__setRoute&&__setRoute(0,false);
+  L.polyline(line,{color:'#fff',weight:10,opacity:.9}).addTo(lay);L.polyline(line,{color:'#1e6b45',weight:6}).addTo(lay);
+  P.forEach((p,i)=>L.marker([p.lat,p.lon],{zIndexOffset:3000,icon:L.divIcon({className:'',html:`<div class="mypin">${i?i:'🛷'}</div>`,iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup(`<b>${i?i+'. ':''}${esc(p.name)}</b><br>${esc(p.sub||'')}`).addTo(lay));
+  map.fitBounds(L.latLngBounds(line).pad(.1));render();$('mapwrap').scrollIntoView({behavior:'smooth',block:'start'});}
+ $('mkroute').onclick=make;
+ $('mybest').onclick=async()=>{if(picks.length<2){msg('Add at least 2 stops to sort them.');return}msg('Working out the shortest order...');
+  try{const r=await fetch('https://router.project-osrm.org/trip/v1/driving/'+coords()+'?source=first&destination=any&roundtrip=false');const j=await r.json();
+   const ord=j.waypoints.slice(1).map((w,i)=>[w.waypoint_index,picks[i]]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);picks=ord;save();make();}
+  catch(e){msg('Could not reach the road map right now.');}};
+ $('myshare').onclick=async()=>{const u=location.href.split('#')[0]+'#r='+picks.join(',');try{await navigator.clipboard.writeText(u);msg('Link copied. Anyone who opens it sees your stops.');}catch(e){prompt('Copy this link:',u);}};
+ OM.forEach((m,ix)=>{const c=m.getPopup().getContent();m.setPopupContent(c+`<button type="button" class="addbtn" data-k="o${ix}">+ Add to my route</button>`);});
+ mk.forEach((m,i)=>{if(i){const c=m.getPopup().getContent();m.setPopupContent(c+`<button type="button" class="addbtn" data-k="p${i}">+ Add to my route</button>`);}});
+ map.on('popupopen',refresh);
+ const _rb=renderB;renderB=function(){_rb();document.querySelectorAll('#browse .bc').forEach(c=>{c.querySelector('.bcx').insertAdjacentHTML('beforeend',`<button type="button" class="addbtn" data-k="o${c.dataset.ix}">+ Add to my route</button>`)});refresh();};
+ renderB();render();
+ if(hm&&picks.length)setTimeout(make,400);
+})();
 window.zoomImg=src=>{document.getElementById('zoomimg').src=src;document.getElementById('zoom').style.display='block';};
 const gi=document.getElementById('gbimg');gi.src=INV.gbmap;const z=document.getElementById('zoom');
 gi.onclick=()=>{document.getElementById('zoomimg').src=INV.gbmap;z.style.display='block';};z.onclick=()=>z.style.display='none';
